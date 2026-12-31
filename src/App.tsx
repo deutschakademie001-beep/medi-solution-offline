@@ -186,6 +186,7 @@ import { SetupLoginCredentialsModal } from './components/modals/SetupLoginCreden
 import { ForceUpdateOverlay } from './components/modals/ForceUpdateOverlay';
 import {
   checkForMandatoryUpdate,
+  checkUpdateDetailed,
   readPersistedRequiredUpdate,
   type RequiredUpdateInfo,
 } from './utils/appUpdate';
@@ -8649,11 +8650,16 @@ export default function App() {
             return;
           }
           notify('Checking for new release...', 'info');
-          void checkForMandatoryUpdate().then((info) => {
-            if (info) {
-              setRequiredUpdate(info);
+          void checkUpdateDetailed().then((res) => {
+            if (res.update) {
+              setRequiredUpdate(res.update);
+            } else if (res.error) {
+              notify(res.error, 'error');
             } else {
-              notify('You are on the latest version!', 'success');
+              notify(
+                `You are on the latest version (v${res.latestVersion || '1.0.12'})!`,
+                'success'
+              );
             }
           });
         }}

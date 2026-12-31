@@ -1,5 +1,7 @@
-export const CURRENT_APP_VERSION = '1.0.11';
+export const CURRENT_APP_VERSION = '1.0.12';
 
+export const VERSION_MANIFEST_URL =
+  'https://raw.githubusercontent.com/deutschakademie001-beep/medi-solution-offline/main/version.json';
 export const GITHUB_RELEASES_API =
   'https://api.github.com/repos/deutschakademie001-beep/medi-solution-offline/releases/latest';
 export const GITHUB_RELEASES_PAGE =
@@ -39,6 +41,12 @@ export interface RequiredUpdateInfo {
   downloadUrl: string;
   releaseNotes: string;
   checkedAt: string;
+}
+
+export interface UpdateCheckResult {
+  update: RequiredUpdateInfo | null;
+  latestVersion?: string;
+  error?: string;
 }
 
 export function normalizeVersionString(raw: string): string {
@@ -97,64 +105,112 @@ export function savePersistedRequiredUpdate(info: RequiredUpdateInfo | null): vo
   } catch {}
 }
 
-export async function checkForMandatoryUpdate(): Promise<RequiredUpdateInfo | null> {
+async function fetchFromVersionManifest(signal: AbortSignal): Promise<{
+  version: string;
+  downloadUrl: string;
+  releaseNotes: string;
+} | null> {
+  const res = await fetch(`${VERSION_MANIFEST_URL}?t=${Date.now()}`, {
+    cache: 'no-store',
+    signal,
+  });
+  if (!res.ok) return null;
+  const data = (await res.json().catch(() => null)) as {
+    version?: string;
+    downloadUrl?: string;
+    releaseNotes?: string;
+  } | null;
+  if (!data || !data.version) return null;
+  const cleanVer = normalizeVersionString(data.version);
+  if (!cleanVer) return null;
+  return {
+    version: cleanVer,
+    downloadUrl:
+      data.downloadUrl ||
+      `https://github.com/deutschakademie001-beep/medi-solution-offline/releases/download/v${cleanVer}/app-release.apk`,
+    releaseNotes: String(data.releaseNotes || '').trim(),
+  };
+}
+
+async function fetchFromGitHubReleasesApi(signal: AbortSignal): Promise<{
+  version: string;
+  downloadUrl: string;
+  releaseNotes: string;
+} | null> {
+  const res = await fetch(GITHUB_RELEASES_API, {
+    headers: { Accept: 'application/vnd.github+json' },
+    cache: 'no-store',
+    signal,
+  });
+  if (!res.ok) return null;
+  const data = (await res.json().catch(() => null)) as {
+    tag_name?: string;
+    body?: string;
+    html_url?: string;
+    assets?: Array<{ name?: string; browser_download_url?: string }>;
+  } | null;
+  if (!data || !data.tag_name) return null;
+  const cleanVer = normalizeVersionString(data.tag_name);
+  if (!cleanVer) return null;
+  const apkAsset = data.assets?.find(
+    (a) => typeof a.name === 'string' && a.name.toLowerCase().endsWith('.apk')
+  );
+  return {
+    version: cleanVer,
+    downloadUrl: apkAsset?.browser_download_url || data.html_url || GITHUB_RELEASES_PAGE,
+    releaseNotes: String(data.body || '').trim(),
+  };
+}
+
+export async function checkUpdateDetailed(): Promise<UpdateCheckResult> {
   const persisted = readPersistedRequiredUpdate();
   if (typeof navigator !== 'undefined' && !navigator.onLine) {
-    return persisted;
+    return {
+      update: persisted,
+      error: 'Device is offline.',
+    };
   }
 
   const controller = new AbortController();
-  const timeout = globalThis.setTimeout(() => controller.abort(), 5000);
+  const timeout = globalThis.setTimeout(() => controller.abort(), 7000);
 
   try {
-    const res = await fetch(GITHUB_RELEASES_API, {
-      headers: {
-        Accept: 'application/vnd.github+json',
-      },
-      cache: 'no-store',
-      signal: controller.signal,
-    });
-
-    if (!res.ok) {
-      return persisted;
+    let remote = await fetchFromVersionManifest(controller.signal).catch(() => null);
+    if (!remote) {
+      remote = await fetchFromGitHubReleasesApi(controller.signal).catch(() => null);
     }
 
-    const data = (await res.json().catch(() => null)) as {
-      tag_name?: string;
-      name?: string;
-      body?: string;
-      html_url?: string;
-      assets?: Array<{ name?: string; browser_download_url?: string }>;
-    } | null;
-
-    if (!data || !data.tag_name) {
-      return persisted;
+    if (!remote) {
+      return {
+        update: persisted,
+        error: 'Could not reach update server. Please try again.',
+      };
     }
 
-    const remoteVersion = normalizeVersionString(data.tag_name);
-    if (!remoteVersion) {
-      return persisted;
-    }
-
-    if (compareSemver(remoteVersion, CURRENT_APP_VERSION) > 0) {
-      const apkAsset = data.assets?.find(
-        (a) => typeof a.name === 'string' && a.name.toLowerCase().endsWith('.apk')
-      );
+    if (compareSemver(remote.version, CURRENT_APP_VERSION) > 0) {
       const info: RequiredUpdateInfo = {
-        version: remoteVersion,
-        downloadUrl: apkAsset?.browser_download_url || data.html_url || GITHUB_RELEASES_PAGE,
-        releaseNotes: String(data.body || '').trim(),
+        version: remote.version,
+        downloadUrl: remote.downloadUrl,
+        releaseNotes: remote.releaseNotes,
         checkedAt: new Date().toISOString(),
       };
       savePersistedRequiredUpdate(info);
-      return info;
+      return { update: info, latestVersion: remote.version };
     }
 
     savePersistedRequiredUpdate(null);
-    return null;
-  } catch {
-    return persisted;
+    return { update: null, latestVersion: remote.version };
+  } catch (err) {
+    return {
+      update: persisted,
+      error: err instanceof Error ? err.message : 'Update check failed.',
+    };
   } finally {
     globalThis.clearTimeout(timeout);
   }
+}
+
+export async function checkForMandatoryUpdate(): Promise<RequiredUpdateInfo | null> {
+  const res = await checkUpdateDetailed();
+  return res.update;
 }
