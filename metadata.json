@@ -1,0 +1,6 @@
+{
+  "name": "Almadina Medical Store POS",
+  "description": "Pharmacy POS, inventory & batch expiry control, grouped customer Udhaar/Khata ledger, shift cash drawer management, and 80mm thermal PDF reporting.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
