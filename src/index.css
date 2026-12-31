@@ -79,8 +79,6 @@
     width: 100%;
     max-width: 100%;
     overflow-x: clip;
-    padding-top: env(safe-area-inset-top);
-    padding-bottom: env(safe-area-inset-bottom);
   }
   body > :not(#root):not(#thermal-print-portal):not(script):not(style):not(link) {
     max-width: 100% !important;

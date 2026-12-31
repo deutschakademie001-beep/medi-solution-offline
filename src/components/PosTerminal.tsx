@@ -826,11 +826,11 @@ export const PosTerminal: React.FC<PosTerminalProps> = ({
         {/* LEFT: CATALOG */}
         <section
           aria-label={profile.labels.catalogTitle}
-          className={`lg:col-span-6 xl:col-span-7 2xl:col-span-8 space-y-3 pb-20 lg:pb-16 ${mobilePane === 'bill' ? 'hidden lg:block' : 'block'}`}
+          className={`lg:col-span-6 xl:col-span-7 2xl:col-span-8 space-y-3 pb-36 lg:pb-16 ${mobilePane === 'bill' ? 'hidden lg:block' : 'block'}`}
         >
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-2.5 sm:p-3 space-y-2">
             {/* Row 1: Search + Barcode Scan */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2">
               <div className="relative flex-1 min-w-0">
                 <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
@@ -866,7 +866,7 @@ export const PosTerminal: React.FC<PosTerminalProps> = ({
                   className="min-h-[38px] sm:min-h-[40px] px-2.5 sm:px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold flex items-center gap-1.5 shrink-0 cursor-pointer"
                 >
                   <ScanBarcode className="w-4 h-4" />
-                  <span>Scan</span>
+                  <span className="hidden min-[410px]:inline">Scan</span>
                 </button>
               )}
 
@@ -879,7 +879,7 @@ export const PosTerminal: React.FC<PosTerminalProps> = ({
                   className="min-h-[38px] sm:min-h-[40px] px-2.5 sm:px-3 rounded-xl bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-900/70 border border-rose-200 dark:border-rose-800/80 text-rose-700 dark:text-rose-300 text-xs font-extrabold flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors"
                 >
                   <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-                  <span>Return</span>
+                  <span className="hidden min-[410px]:inline">Return</span>
                 </button>
               )}
             </div>
@@ -2602,8 +2602,8 @@ export const PosTerminal: React.FC<PosTerminalProps> = ({
                 ? 'top-[146px] lg:top-auto lg:bottom-4'
                 : 'hidden lg:block lg:bottom-4'
               : cart.length > 0
-              ? 'bottom-[128px] lg:bottom-4'
-              : 'bottom-[68px] lg:bottom-4'
+              ? 'bottom-[142px] lg:bottom-4'
+              : 'bottom-[82px] lg:bottom-4'
           }`}
         >
           {quickSalePopupOpen && (
