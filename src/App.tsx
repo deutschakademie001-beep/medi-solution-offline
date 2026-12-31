@@ -2103,7 +2103,11 @@ export default function App() {
         }
       }
 
-      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      const isNativeOfflineApp =
+        typeof window !== 'undefined' &&
+        Boolean((window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.());
+
+      if (isNativeOfflineApp || (typeof navigator !== 'undefined' && !navigator.onLine)) {
         enterCachedSession(true, true);
         if (active) setBooting(false);
         return;
@@ -4105,22 +4109,27 @@ export default function App() {
     setDriveProxyPosToken(null);
     writeSessionLockedFlag(true);
     lockGoogleDriveClientMemorySession();
-    try {
-      await Promise.race([
-        fetch('/api/auth/logout-device', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Requested-With': 'XMLHttpRequest',
-            ...(activeToken ? { 'X-Pos-Session-Token': activeToken } : {}),
-          },
-          body: JSON.stringify({ revokeDrive: false }),
-          credentials: 'same-origin',
-          keepalive: true,
-        }),
-        new Promise((resolve) => window.setTimeout(resolve, 1500)),
-      ]);
-    } catch {}
+    const isNativeOfflineApp =
+      typeof window !== 'undefined' &&
+      Boolean((window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.());
+    if (!isNativeOfflineApp) {
+      try {
+        await Promise.race([
+          fetch('/api/auth/logout-device', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Requested-With': 'XMLHttpRequest',
+              ...(activeToken ? { 'X-Pos-Session-Token': activeToken } : {}),
+            },
+            body: JSON.stringify({ revokeDrive: false }),
+            credentials: 'same-origin',
+            keepalive: true,
+          }),
+          new Promise((resolve) => window.setTimeout(resolve, 1500)),
+        ]);
+      } catch {}
+    }
     notify('Saved login cleared. You can now sign in with another account.', 'info');
   };
 
@@ -4186,8 +4195,11 @@ export default function App() {
       });
     }
 
+    const isNativeOfflineApp =
+      typeof window !== 'undefined' &&
+      Boolean((window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.());
     const activeTokenBeforeLock = posSessionTokenRef.current;
-    if (navigator.onLine) {
+    if (!isNativeOfflineApp && navigator.onLine) {
       const configuredNow =
         readStoreConfiguredFlag(uid || null) ||
         !isStoreDetailsUnconfigured(posDataRef.current.store);

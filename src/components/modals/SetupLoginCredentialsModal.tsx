@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Cloud, Eye, EyeOff, Lock, ShieldCheck, UserCheck, X } from 'lucide-react';
+import { Eye, EyeOff, Lock, ShieldCheck, UserCheck, X } from 'lucide-react';
 
 interface SetupLoginCredentialsModalProps {
   open: boolean;
@@ -88,7 +88,7 @@ export const SetupLoginCredentialsModal: React.FC<SetupLoginCredentialsModalProp
               <span>Set Your Username &amp; Password</span>
             </h2>
             <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
-              Sign in anytime without Google — your Drive backup stays linked.
+              Set a local username and password for offline access on this device.
             </p>
           </div>
           <button
@@ -103,15 +103,15 @@ export const SetupLoginCredentialsModal: React.FC<SetupLoginCredentialsModalProp
 
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
           {linkedEmail && (
-            <div className="rounded-xl border border-blue-200 dark:border-blue-800/80 bg-blue-50/70 dark:bg-blue-950/40 px-3.5 py-2.5 flex items-start gap-2.5">
-              <Cloud className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
+            <div className="rounded-xl border border-emerald-200 dark:border-emerald-800/80 bg-emerald-50/70 dark:bg-emerald-950/40 px-3.5 py-2.5 flex items-start gap-2.5">
+              <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
               <div className="min-w-0 text-[11px] text-slate-700 dark:text-slate-200">
-                <div className="font-extrabold text-blue-900 dark:text-blue-200 flex items-center gap-1">
+                <div className="font-extrabold text-emerald-900 dark:text-emerald-200 flex items-center gap-1">
                   <Lock className="w-3 h-3 shrink-0" />
-                  <span>Google Drive Linked Permanently</span>
+                  <span>Recovery Email Linked</span>
                 </div>
                 <p className="mt-0.5 truncate">
-                  Auto-backups stay connected to <strong>{linkedEmail}</strong>.
+                  Password recovery is linked to <strong>{linkedEmail}</strong>.
                 </p>
               </div>
             </div>

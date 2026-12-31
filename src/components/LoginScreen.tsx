@@ -607,7 +607,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   {submitting ? 'Creating Account...' : 'Create Store Account'}
                 </button>
                 <p className="text-center text-[11px] text-slate-500 dark:text-slate-400">
-                  Free &amp; open access — sign into the same account on multiple devices anytime.
+                  Saved securely on this device for instant offline access.
                 </p>
               </form>
 

@@ -321,7 +321,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
               )}
 
               <p className="text-[11px] text-emerald-900/80 dark:text-emerald-300/85">
-                Every sale, stock update, invoice, and Khata entry automatically syncs across your mobile and PC devices.
+                Every sale, stock update, invoice, and Khata entry is automatically saved locally on this device.
               </p>
             </div>
 
