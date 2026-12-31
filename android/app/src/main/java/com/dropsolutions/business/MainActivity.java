@@ -18,10 +18,9 @@ public class MainActivity extends BridgeActivity {
                 Insets insets = windowInsets.getInsets(
                     WindowInsetsCompat.Type.systemBars()
                         | WindowInsetsCompat.Type.displayCutout()
-                        | WindowInsetsCompat.Type.ime()
                 );
                 view.setPadding(insets.left, insets.top, insets.right, insets.bottom);
-                return WindowInsetsCompat.CONSUMED;
+                return windowInsets;
             });
         }
     }
