@@ -1,4 +1,4 @@
-export const CURRENT_APP_VERSION = '1.0.4';
+export const CURRENT_APP_VERSION = '1.0.5';
 
 export const GITHUB_RELEASES_API =
   'https://api.github.com/repos/deutschakademie001-beep/medi-solution-offline/releases/latest';
