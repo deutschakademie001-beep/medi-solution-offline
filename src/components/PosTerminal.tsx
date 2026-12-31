@@ -866,7 +866,7 @@ export const PosTerminal: React.FC<PosTerminalProps> = ({
                   className="min-h-[38px] sm:min-h-[40px] px-2.5 sm:px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold flex items-center gap-1.5 shrink-0 cursor-pointer"
                 >
                   <ScanBarcode className="w-4 h-4" />
-                  <span className="hidden min-[410px]:inline">Scan</span>
+                  <span className="hidden sm:inline">Scan</span>
                 </button>
               )}
 
@@ -879,7 +879,7 @@ export const PosTerminal: React.FC<PosTerminalProps> = ({
                   className="min-h-[38px] sm:min-h-[40px] px-2.5 sm:px-3 rounded-xl bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-900/70 border border-rose-200 dark:border-rose-800/80 text-rose-700 dark:text-rose-300 text-xs font-extrabold flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors"
                 >
                   <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-                  <span className="hidden min-[410px]:inline">Return</span>
+                  <span className="hidden sm:inline">Return</span>
                 </button>
               )}
             </div>
@@ -2494,7 +2494,7 @@ export const PosTerminal: React.FC<PosTerminalProps> = ({
 
       {/* Slim Sticky Mobile Checkout Bar when browsing Catalog */}
       {mobilePane === 'catalog' && cart.length > 0 && (
-        <div className="lg:hidden fixed bottom-[calc(58px+env(safe-area-inset-bottom,0px))] inset-x-3 z-20 bg-slate-900 dark:bg-slate-950 border border-transparent dark:border-slate-800 text-white rounded-2xl px-4 py-2.5 shadow-xl flex items-center justify-between gap-3">
+        <div className="lg:hidden fixed bottom-[calc(64px+env(safe-area-inset-bottom,0px))] inset-x-3 z-30 bg-slate-900 dark:bg-slate-950 border border-slate-700/80 dark:border-slate-800 text-white rounded-2xl px-4 py-2.5 shadow-xl flex items-center justify-between gap-3">
           <div className="min-w-0">
             <div className="text-[11px] text-slate-300 font-medium">
               {cart.length} {cart.length === 1 ? 'item' : 'items'} in bill
@@ -2602,8 +2602,8 @@ export const PosTerminal: React.FC<PosTerminalProps> = ({
                 ? 'top-[146px] lg:top-auto lg:bottom-4'
                 : 'hidden lg:block lg:bottom-4'
               : cart.length > 0
-              ? 'bottom-[142px] lg:bottom-4'
-              : 'bottom-[82px] lg:bottom-4'
+              ? 'hidden lg:block lg:bottom-4'
+              : 'bottom-[calc(70px+env(safe-area-inset-bottom,0px))] lg:bottom-4'
           }`}
         >
           {quickSalePopupOpen && (
