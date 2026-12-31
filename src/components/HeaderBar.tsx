@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
+  ArrowDownToLine,
   BarChart3,
   BookOpen,
   Briefcase,
@@ -28,6 +29,7 @@ import {
 import type { CurrencyCode, MainTab, ShiftInfo, StoreSettings } from '../types/pos';
 import type { AppTheme } from '../utils/theme';
 import { getBusinessProfile } from '../utils/businessProfiles';
+import { CURRENT_APP_VERSION, GITHUB_RELEASES_PAGE } from '../utils/appUpdate';
 import { PWAInstallButton } from './PWAInstallButton';
 
 export interface HeaderBarProps {
@@ -60,6 +62,7 @@ export interface HeaderBarProps {
   activeStaffLabel?: string;
   mobileMenuOpen?: boolean;
   onChangeMobileMenuOpen?: (open: boolean) => void;
+  onCheckUpdate?: () => void;
   children?: React.ReactNode;
 }
 
@@ -93,6 +96,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
   activeStaffLabel,
   mobileMenuOpen,
   onChangeMobileMenuOpen,
+  onCheckUpdate,
   children,
 }) => {
   const [internalMobileNavOpen, setInternalMobileNavOpen] = useState(false);
@@ -394,6 +398,27 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
 
         {/* Pinned Bottom Actions */}
         <div className="p-3 border-t border-slate-200 dark:border-slate-800 space-y-2 text-xs">
+          <div className="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80 px-3 py-2 flex items-center justify-between gap-2">
+            <div>
+              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                App Version
+              </div>
+              <div className="font-mono font-extrabold text-slate-800 dark:text-slate-200">
+                v{CURRENT_APP_VERSION}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                if (onCheckUpdate) onCheckUpdate();
+                else window.open(GITHUB_RELEASES_PAGE, '_blank', 'noopener,noreferrer');
+              }}
+              className="h-8 px-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold inline-flex items-center gap-1 cursor-pointer shrink-0"
+            >
+              <ArrowDownToLine className="w-3.5 h-3.5" />
+              <span>Update</span>
+            </button>
+          </div>
           {onOpenBusinessSwitcher && (
             <button
               type="button"
@@ -723,6 +748,28 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
 
             {/* Pinned Bottom Drawer Actions */}
             <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2 mt-auto">
+              <div className="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80 px-3 py-2 flex items-center justify-between gap-2">
+                <div>
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                    Installed Version
+                  </div>
+                  <div className="font-mono text-xs font-extrabold text-slate-800 dark:text-slate-200">
+                    v{CURRENT_APP_VERSION}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileNavOpen(false);
+                    if (onCheckUpdate) onCheckUpdate();
+                    else window.open(GITHUB_RELEASES_PAGE, '_blank', 'noopener,noreferrer');
+                  }}
+                  className="h-9 px-3 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                >
+                  <ArrowDownToLine className="w-3.5 h-3.5" />
+                  <span>Download Update</span>
+                </button>
+              </div>
               {onOpenBusinessSwitcher && (
                 <button
                   type="button"

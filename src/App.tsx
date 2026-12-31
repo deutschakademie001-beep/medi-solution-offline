@@ -8643,6 +8643,20 @@ export default function App() {
         activeStaffLabel={activeStaffMember ? `${activeStaffMember.name} (${activeStaffMember.role})` : undefined}
         mobileMenuOpen={mobileMenuOpen}
         onChangeMobileMenuOpen={setMobileMenuOpen}
+        onCheckUpdate={() => {
+          if (typeof navigator !== 'undefined' && !navigator.onLine) {
+            notify('Connect to the internet to check for new releases.', 'warning');
+            return;
+          }
+          notify('Checking for new release...', 'info');
+          void checkForMandatoryUpdate().then((info) => {
+            if (info) {
+              setRequiredUpdate(info);
+            } else {
+              notify('You are on the latest version!', 'success');
+            }
+          });
+        }}
       >
       <OfflineIndicator
         isOnline={isOnline}
