@@ -24,19 +24,22 @@ export const ForceUpdateOverlay: React.FC<ForceUpdateOverlayProps> = ({
 
   useEffect(() => {
     const updater = getNativeAppUpdater();
-    if (!updater) return;
-    let handle: { remove: () => Promise<void> } | null = null;
-    void updater
-      .addListener('downloadProgress', (ev: AppUpdateProgressEvent) => {
+    if (!updater || typeof updater.addListener !== 'function') return;
+    let handle: { remove?: () => Promise<void> | void } | null = null;
+    try {
+      const maybePromise = updater.addListener('downloadProgress', (ev: AppUpdateProgressEvent) => {
         if (typeof ev.progress === 'number' && ev.progress >= 0) {
           setProgress(ev.progress);
         }
-      })
-      .then((h) => {
-        handle = h;
       });
+      void Promise.resolve(maybePromise).then((h) => {
+        handle = h || null;
+      });
+    } catch {}
     return () => {
-      void handle?.remove();
+      try {
+        void handle?.remove?.();
+      } catch {}
     };
   }, []);
 
