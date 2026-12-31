@@ -1,9 +1,36 @@
-export const CURRENT_APP_VERSION = '1.0.10';
+export const CURRENT_APP_VERSION = '1.0.11';
 
 export const GITHUB_RELEASES_API =
   'https://api.github.com/repos/deutschakademie001-beep/medi-solution-offline/releases/latest';
 export const GITHUB_RELEASES_PAGE =
   'https://github.com/deutschakademie001-beep/medi-solution-offline/releases/latest';
+
+export interface AppUpdateProgressEvent {
+  progress: number;
+  downloadedBytes: number;
+  totalBytes: number;
+}
+
+interface NativeAppUpdaterPlugin {
+  downloadAndInstall(params: { url: string }): Promise<{
+    needsInstallPermission?: boolean;
+    startedInstall?: boolean;
+  }>;
+  addListener(
+    eventName: 'downloadProgress',
+    listener: (ev: AppUpdateProgressEvent) => void
+  ): Promise<{ remove: () => Promise<void> }>;
+}
+
+export function getNativeAppUpdater(): NativeAppUpdaterPlugin | null {
+  if (typeof window === 'undefined') return null;
+  const cap = (
+    window as unknown as {
+      Capacitor?: { Plugins?: { AppUpdater?: NativeAppUpdaterPlugin } };
+    }
+  ).Capacitor;
+  return cap?.Plugins?.AppUpdater || null;
+}
 
 const REQUIRED_UPDATE_STORAGE_KEY = 'drop_required_update_v1';
 

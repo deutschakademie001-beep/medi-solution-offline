@@ -1,6 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ArrowDownToLine, RefreshCw, ShieldAlert } from 'lucide-react';
-import { CURRENT_APP_VERSION, type RequiredUpdateInfo } from '../../utils/appUpdate';
+import {
+  CURRENT_APP_VERSION,
+  getNativeAppUpdater,
+  type AppUpdateProgressEvent,
+  type RequiredUpdateInfo,
+} from '../../utils/appUpdate';
 
 interface ForceUpdateOverlayProps {
   updateInfo: RequiredUpdateInfo | null;
@@ -12,10 +17,59 @@ export const ForceUpdateOverlay: React.FC<ForceUpdateOverlayProps> = ({
   onRecheck,
 }) => {
   const [checking, setChecking] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+  const [progress, setProgress] = useState<number>(0);
+  const [statusNote, setStatusNote] = useState<string>('');
+  const [errorMsg, setErrorMsg] = useState<string>('');
+
+  useEffect(() => {
+    const updater = getNativeAppUpdater();
+    if (!updater) return;
+    let handle: { remove: () => Promise<void> } | null = null;
+    void updater
+      .addListener('downloadProgress', (ev: AppUpdateProgressEvent) => {
+        if (typeof ev.progress === 'number' && ev.progress >= 0) {
+          setProgress(ev.progress);
+        }
+      })
+      .then((h) => {
+        handle = h;
+      });
+    return () => {
+      void handle?.remove();
+    };
+  }, []);
 
   if (!updateInfo) return null;
 
-  const handleDownload = () => {
+  const handleDownload = async () => {
+    setErrorMsg('');
+    setStatusNote('');
+    const updater = getNativeAppUpdater();
+    if (updater) {
+      setDownloading(true);
+      setProgress(0);
+      try {
+        const res = await updater.downloadAndInstall({ url: updateInfo.downloadUrl });
+        if (res?.needsInstallPermission) {
+          setStatusNote(
+            'Please enable "Allow from this source" in Android Settings, then tap Download & Update Now again.'
+          );
+        } else if (res?.startedInstall) {
+          setProgress(100);
+          setStatusNote('Update downloaded! Tap Install on the Android prompt.');
+        }
+      } catch (err) {
+        setErrorMsg(
+          err instanceof Error ? err.message : 'Could not download update inside app. Please try again.'
+        );
+      } finally {
+        setDownloading(false);
+      }
+      return;
+    }
+
+    // Web/desktop fallback
     const url = updateInfo.downloadUrl;
     const opened = window.open(url, '_blank', 'noopener,noreferrer');
     if (!opened) {
@@ -89,19 +143,51 @@ export const ForceUpdateOverlay: React.FC<ForceUpdateOverlayProps> = ({
             </div>
           )}
 
+          {downloading && (
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                <span>Downloading update inside app...</span>
+                <span>{progress}%</span>
+              </div>
+              <div className="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                <div
+                  className="h-full bg-emerald-600 transition-all duration-150"
+                  style={{ width: `${Math.max(4, progress)}%` }}
+                />
+              </div>
+            </div>
+          )}
+
+          {statusNote && (
+            <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 px-3 py-2 text-xs font-semibold text-emerald-800 dark:text-emerald-200">
+              {statusNote}
+            </div>
+          )}
+
+          {errorMsg && (
+            <div className="rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 px-3 py-2 text-xs font-semibold text-rose-700 dark:text-rose-300">
+              {errorMsg}
+            </div>
+          )}
+
           <div className="space-y-2 pt-1">
             <button
               type="button"
-              onClick={handleDownload}
-              className="w-full h-11 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-sm cursor-pointer transition-colors"
+              disabled={downloading}
+              onClick={() => void handleDownload()}
+              className="w-full h-11 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 disabled:opacity-60 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-sm cursor-pointer transition-colors"
             >
               <ArrowDownToLine className="w-4 h-4 shrink-0" />
-              <span>Download &amp; Update Now (v{updateInfo.version})</span>
+              <span>
+                {downloading
+                  ? `Downloading v${updateInfo.version} (${progress}%)...`
+                  : `Download & Update Now (v${updateInfo.version})`}
+              </span>
             </button>
 
             <button
               type="button"
-              disabled={checking}
+              disabled={checking || downloading}
               onClick={() => void handleRecheck()}
               className="w-full h-10 px-4 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 transition-colors"
             >
