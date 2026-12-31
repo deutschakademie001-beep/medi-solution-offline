@@ -18,10 +18,10 @@ export default defineConfig(() => {
         includeAssets: [],
         manifest: {
           id: '/',
-          name: 'Medi Solution by Drop Solutions',
-          short_name: 'Medi Solution',
+          name: 'Drop Business Solution',
+          short_name: 'Drop Business',
           description:
-            'Pharmacy POS, inventory & batch expiry control, grouped customer Udhaar/Khata ledger, shift cash drawer management, and 80mm thermal PDF reporting.',
+            'Offline Pharmacy, Retail & Supplier POS, inventory control, Khata ledger, and 80mm thermal PDF reporting.',
           theme_color: '#047857',
           background_color: '#f8fafc',
           display: 'standalone',

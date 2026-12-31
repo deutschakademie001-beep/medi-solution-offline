@@ -183,6 +183,12 @@ import { QuickAddStockModal } from './components/modals/QuickAddStockModal';
 import { BarcodeLabelsModal } from './components/modals/BarcodeLabelsModal';
 import { ReconnectSyncModal } from './components/modals/ReconnectSyncModal';
 import { SetupLoginCredentialsModal } from './components/modals/SetupLoginCredentialsModal';
+import { ForceUpdateOverlay } from './components/modals/ForceUpdateOverlay';
+import {
+  checkForMandatoryUpdate,
+  readPersistedRequiredUpdate,
+  type RequiredUpdateInfo,
+} from './utils/appUpdate';
 import {
   getSavedOrCurrentGoogleDriveAccount,
   hasActiveGoogleDriveSession,
@@ -757,6 +763,30 @@ export default function App() {
   const [isOnline, setIsOnline] = useState(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
+  const [requiredUpdate, setRequiredUpdate] = useState<RequiredUpdateInfo | null>(() =>
+    readPersistedRequiredUpdate()
+  );
+
+  useEffect(() => {
+    let active = true;
+    const runCheck = () => {
+      void checkForMandatoryUpdate().then((info) => {
+        if (active) setRequiredUpdate(info);
+      });
+    };
+    runCheck();
+    const handleOnline = () => runCheck();
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') runCheck();
+    };
+    window.addEventListener('online', handleOnline);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      active = false;
+      window.removeEventListener('online', handleOnline);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, []);
   const [lastBackupAt, setLastBackupAt] = useState<string | null>(null);
   const [driveLastSyncAt, setDriveLastSyncAt] = useState<string | null>(null);
   const [driveSyncing, setDriveSyncing] = useState<boolean>(false);
@@ -8488,6 +8518,18 @@ export default function App() {
       <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-6">
         <div className="text-sm font-bold text-slate-500 dark:text-slate-400">Loading {APP_BRANDING.appName}...</div>
       </div>
+    );
+  }
+
+  if (requiredUpdate) {
+    return (
+      <ForceUpdateOverlay
+        updateInfo={requiredUpdate}
+        onRecheck={async () => {
+          const next = await checkForMandatoryUpdate();
+          setRequiredUpdate(next);
+        }}
+      />
     );
   }
 

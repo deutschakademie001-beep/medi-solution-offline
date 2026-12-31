@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.dropsolutions.medisolution',
-  appName: 'Medi Solution',
+  appName: 'Drop Business Solution',
   webDir: 'dist'
 };
 

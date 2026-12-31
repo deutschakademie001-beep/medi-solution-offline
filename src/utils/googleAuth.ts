@@ -2,8 +2,8 @@ import type { StoreSettings } from '../types/pos';
 import { resolveBusinessType } from './businessProfiles';
 
 export const APP_BRANDING = {
-  appName: 'Medi Solution by Drop Solutions',
-  shortName: 'Medi Solution',
+  appName: 'Drop Business Solution',
+  shortName: 'Drop Business',
   companyName: 'Drop Solutions',
   developerName: 'Danish Ishaque',
   contactNumber: '03244201147',
