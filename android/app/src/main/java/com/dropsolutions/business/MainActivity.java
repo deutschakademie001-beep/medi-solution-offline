@@ -1,4 +1,4 @@
-package com.dropsolutions.medisolution;
+package com.dropsolutions.business;
 
 import com.getcapacitor.BridgeActivity;
 

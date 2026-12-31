@@ -2,6 +2,6 @@
 <resources>
     <string name="app_name">Drop Business Solution</string>
     <string name="title_activity_main">Drop Business Solution</string>
-    <string name="package_name">com.dropsolutions.medisolution</string>
-    <string name="custom_url_scheme">com.dropsolutions.medisolution</string>
+    <string name="package_name">com.dropsolutions.business</string>
+    <string name="custom_url_scheme">com.dropsolutions.business</string>
 </resources>
