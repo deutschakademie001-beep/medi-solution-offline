@@ -3,6 +3,7 @@ import {
   CheckCircle2,
   Copy,
   Download,
+  FolderOpen,
   HardDrive,
   Lock,
   LogOut,
@@ -17,7 +18,13 @@ import type { BackupPayload, PosStateData } from '../../types/pos';
 import { buildBackupPayload, getGroupedKhataAccounts, validateBackupJson } from '../../utils/posLogic';
 import { getBusinessProfile } from '../../utils/businessProfiles';
 import { buildDriveBackupFilename } from '../../utils/googleDriveHelpers';
-import { GoogleDriveBackupCard } from '../GoogleDriveBackupCard';
+import {
+  getSavedBackupFolder,
+  pickBackupFolder,
+  saveBackupToSelectedFolder,
+  supportsFolderPicker,
+  type BackupFolderSelection,
+} from '../../utils/backupFolder';
 
 interface BackupRestoreModalProps {
   open: boolean;
@@ -81,9 +88,12 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
   const [parseError, setParseError] = useState('');
   const [busy, setBusy] = useState(false);
   const [confirmWipe, setConfirmWipe] = useState(false);
+  const [savedFolder, setSavedFolder] = useState<BackupFolderSelection | null>(null);
+  const [folderBusy, setFolderBusy] = useState(false);
 
   useEffect(() => {
     if (!open) return;
+    void getSavedBackupFolder().then(setSavedFolder);
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         onClose();
@@ -314,6 +324,95 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
                 Every sale, stock update, invoice, and Khata entry automatically syncs across your mobile and PC devices.
               </p>
             </div>
+
+          {/* Save Backup to Selected Folder */}
+          {supportsFolderPicker() && (
+            <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 p-3 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <FolderOpen className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
+                  <div className="min-w-0">
+                    <div className="font-bold text-slate-800 dark:text-slate-100 text-xs">
+                      Backup Folder on Device
+                    </div>
+                    <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                      {savedFolder ? `Selected: ${savedFolder.name}` : 'No folder selected yet'}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={folderBusy}
+                  onClick={async () => {
+                    setFolderBusy(true);
+                    try {
+                      const picked = await pickBackupFolder();
+                      if (picked) {
+                        setSavedFolder(picked);
+                        onNotify(`Backup folder set to "${picked.name}"`, 'success');
+                      }
+                    } catch (err) {
+                      onNotify(
+                        err instanceof Error ? err.message : 'Could not select folder.',
+                        'error'
+                      );
+                    } finally {
+                      setFolderBusy(false);
+                    }
+                  }}
+                  className="h-8 px-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-[11px] font-bold text-slate-700 dark:text-slate-200 shrink-0 cursor-pointer disabled:opacity-60"
+                >
+                  {savedFolder ? 'Change Folder' : 'Select Folder'}
+                </button>
+              </div>
+              <button
+                type="button"
+                disabled={folderBusy}
+                onClick={async () => {
+                  setFolderBusy(true);
+                  try {
+                    const payload = buildBackupPayload(data, accountCredentials);
+                    const jsonStr = JSON.stringify(payload, null, 2);
+                    const filename = buildDriveBackupFilename(
+                      data.store.name || profile.defaultStoreName,
+                      new Date(),
+                      profile.id
+                    );
+                    const res = await saveBackupToSelectedFolder(filename, jsonStr);
+                    if (res.cancelled) return;
+                    if (res.saved) {
+                      const refreshed = await getSavedBackupFolder();
+                      if (refreshed) setSavedFolder(refreshed);
+                      onMarkBackedUp();
+                      onNotify(
+                        `Saved ${filename} to "${res.folderName || savedFolder?.name || 'Folder'}"!`,
+                        'success'
+                      );
+                    } else {
+                      handleDownloadBackup();
+                    }
+                  } catch (err) {
+                    onNotify(
+                      err instanceof Error ? err.message : 'Could not save to selected folder.',
+                      'error'
+                    );
+                  } finally {
+                    setFolderBusy(false);
+                  }
+                }}
+                className="w-full min-h-[40px] px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <FolderOpen className="w-4 h-4 shrink-0" />
+                <span>
+                  {folderBusy
+                    ? 'Saving Backup...'
+                    : savedFolder
+                    ? `Save Backup to "${savedFolder.name}"`
+                    : 'Select Folder & Save Backup'}
+                </span>
+              </button>
+            </div>
+          )}
 
           {/* Export JSON & Refresh App Code */}
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
