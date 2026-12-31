@@ -1,5 +1,5 @@
 {
-  "version": "1.0.14",
-  "downloadUrl": "https://github.com/deutschakademie001-beep/medi-solution-offline/releases/download/v1.0.14/app-release.apk",
-  "releaseNotes": "Fixed crash on ForceUpdateOverlay (addListener.then is not a function)."
+  "version": "1.0.15",
+  "downloadUrl": "https://github.com/deutschakademie001-beep/medi-solution-offline/releases/download/v1.0.15/app-release.apk",
+  "releaseNotes": "Test release v1.0.15 for verifying in-app APK download and installation."
 }
