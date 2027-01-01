@@ -23,7 +23,7 @@ public class MainActivity extends BridgeActivity {
                         | WindowInsetsCompat.Type.displayCutout()
                 );
                 view.setPadding(insets.left, insets.top, insets.right, insets.bottom);
-                return windowInsets;
+                return WindowInsetsCompat.CONSUMED;
             });
         }
     }
