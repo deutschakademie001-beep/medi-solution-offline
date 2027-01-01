@@ -12,6 +12,7 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(BackupFolderPlugin.class);
         registerPlugin(AppUpdaterPlugin.class);
+        registerPlugin(DeviceLicensePlugin.class);
         super.onCreate(savedInstanceState);
         View contentView = findViewById(android.R.id.content);
         if (contentView != null) {

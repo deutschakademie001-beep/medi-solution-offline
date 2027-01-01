@@ -184,6 +184,12 @@ import { BarcodeLabelsModal } from './components/modals/BarcodeLabelsModal';
 import { ReconnectSyncModal } from './components/modals/ReconnectSyncModal';
 import { SetupLoginCredentialsModal } from './components/modals/SetupLoginCredentialsModal';
 import { ForceUpdateOverlay } from './components/modals/ForceUpdateOverlay';
+import { LicenseActivationOverlay } from './components/modals/LicenseActivationOverlay';
+import {
+  checkRemoteRevocation,
+  getLicenseStatus,
+  type LicenseStatus,
+} from './utils/licenseManager';
 import {
   checkForMandatoryUpdate,
   checkUpdateDetailed,
@@ -786,6 +792,35 @@ export default function App() {
       active = false;
       window.removeEventListener('online', handleOnline);
       document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, []);
+
+  const [licenseStatus, setLicenseStatus] = useState<LicenseStatus | null>(null);
+  const [showActivationModal, setShowActivationModal] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const refreshLicense = async () => {
+      const status = await getLicenseStatus();
+      if (active) setLicenseStatus(status);
+      if (status.status === 'activated' && typeof navigator !== 'undefined' && navigator.onLine) {
+        const revoked = await checkRemoteRevocation();
+        if (revoked && active) {
+          const updated = await getLicenseStatus();
+          if (active) setLicenseStatus(updated);
+        }
+      }
+    };
+    void refreshLicense();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void refreshLicense();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      active = false;
+      document.removeEventListener('visibilitychange', onVisible);
     };
   }, []);
   const [lastBackupAt, setLastBackupAt] = useState<string | null>(null);
@@ -8546,6 +8581,20 @@ export default function App() {
     );
   }
 
+  if (licenseStatus && licenseStatus.status === 'expired') {
+    return (
+      <LicenseActivationOverlay
+        licenseStatus={licenseStatus}
+        forceLock={true}
+        businessName={posData.store?.name}
+        onActivated={(next) => {
+          setLicenseStatus(next);
+          notify('License activated! Thank you for using Drop Business Solution.', 'success');
+        }}
+      />
+    );
+  }
+
   const syncStatus = computeSyncStatus({
     isOnline,
     syncingNow: serverSyncing,
@@ -8684,6 +8733,33 @@ export default function App() {
           void handleBackupNow();
         }}
       />
+      {licenseStatus && licenseStatus.status === 'trial' && (
+        <div className="mx-3 mt-2 mb-1 flex items-center justify-between gap-2 rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/90 dark:bg-amber-950/40 px-3 py-1.5 text-xs text-amber-800 dark:text-amber-200">
+          <span>
+            Free Trial: <strong>{licenseStatus.daysRemaining}</strong> day{licenseStatus.daysRemaining === 1 ? '' : 's'} remaining
+          </span>
+          <button
+            type="button"
+            onClick={() => setShowActivationModal(true)}
+            className="rounded-lg bg-amber-600 hover:bg-amber-700 text-white px-2.5 py-1 text-[11px] font-semibold transition"
+          >
+            Activate Key
+          </button>
+        </div>
+      )}
+      {showActivationModal && licenseStatus && (
+        <LicenseActivationOverlay
+          licenseStatus={licenseStatus}
+          forceLock={false}
+          businessName={posData.store?.name}
+          onClose={() => setShowActivationModal(false)}
+          onActivated={(next) => {
+            setLicenseStatus(next);
+            setShowActivationModal(false);
+            notify('License activated! Thank you for using Drop Business Solution.', 'success');
+          }}
+        />
+      )}
       {appUpdateReady && (
         <div className="bg-emerald-900 text-white px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold border-b border-emerald-700">
           <span>

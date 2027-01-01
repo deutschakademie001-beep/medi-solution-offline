@@ -1,5 +1,5 @@
 {
-  "version": "1.0.15",
-  "downloadUrl": "https://github.com/deutschakademie001-beep/medi-solution-offline/releases/download/v1.0.15/app-release.apk",
-  "releaseNotes": "Test release v1.0.15 for verifying in-app APK download and installation."
+  "version": "1.0.16",
+  "downloadUrl": "https://github.com/deutschakademie001-beep/medi-solution-offline/releases/download/v1.0.16/app-release.apk",
+  "releaseNotes": "Added 15-day offline trial and unique device-bound activation key support."
 }
