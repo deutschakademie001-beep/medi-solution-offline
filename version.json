@@ -1,5 +1,5 @@
 {
-  "version": "1.0.16",
-  "downloadUrl": "https://github.com/deutschakademie001-beep/medi-solution-offline/releases/download/v1.0.16/app-release.apk",
-  "releaseNotes": "Added 15-day offline trial and unique device-bound activation key support."
+  "version": "1.0.17",
+  "downloadUrl": "https://github.com/deutschakademie001-beep/medi-solution-offline/releases/download/v1.0.17/app-release.apk",
+  "releaseNotes": "Fixed receipt & Khata JPEG image saving to Gallery/Pictures and native Android sharing."
 }

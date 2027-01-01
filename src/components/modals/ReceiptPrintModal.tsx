@@ -20,6 +20,7 @@ import {
 } from '../../utils/pdfLayoutHelpers';
 import { sanitizePaymentQrImageUrl } from '../../utils/qrImageHelper';
 import { generateDeterministicQrMatrix } from '../../utils/vyaparLogic';
+import { saveBinaryFile, shareBinaryFile } from '../../utils/nativeFileExport';
 
 interface ReceiptPrintModalProps {
   doc: ActivePrintDocument | null;
@@ -1461,17 +1462,10 @@ export const ReceiptPrintModal: React.FC<ReceiptPrintModalProps> = ({
     try {
       const pdfData = await generate80mmPdfWithAssets(buildExportDoc(), printTheme);
       const bytes = new Uint8Array(pdfData.pdfBytes);
-      const blob = new Blob([bytes.buffer], { type: 'application/pdf' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = pdfData.filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      const saved = await saveBinaryFile(bytes, pdfData.filename, 'application/pdf');
+      const locationNote = saved.location ? ` (${saved.location})` : ` (${pdfData.filename})`;
       onNotify(
-        customMessage || `${activeOption.label} PDF (${pdfData.filename}) downloaded!`,
+        customMessage || `${activeOption.label} PDF saved${locationNote}!`,
         customMessage ? 'info' : 'success'
       );
       return true;
@@ -1605,17 +1599,10 @@ export const ReceiptPrintModal: React.FC<ReceiptPrintModalProps> = ({
     try {
       const media = await generate80mmPdfWithAssets(buildExportDoc(), printTheme);
       const bytes = new Uint8Array(media.jpegBytes);
-      const blob = new Blob([bytes.buffer], { type: 'image/jpeg' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = media.jpgFilename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      const saved = await saveBinaryFile(bytes, media.jpgFilename, 'image/jpeg');
+      const locationNote = saved.location ? ` (${saved.location})` : ` (${media.jpgFilename})`;
       onNotify(
-        customMessage || `${activeOption.label} JPG (${media.jpgFilename}) saved!`,
+        customMessage || `${activeOption.label} JPG saved${locationNote}!`,
         customMessage ? 'info' : 'success'
       );
       return true;
@@ -1632,19 +1619,16 @@ export const ReceiptPrintModal: React.FC<ReceiptPrintModalProps> = ({
     try {
       const media = await generate80mmPdfWithAssets(buildExportDoc(), printTheme);
       const bytes = new Uint8Array(media.jpegBytes);
-      const blob = new Blob([bytes.buffer], { type: 'image/jpeg' });
-      const file = new File([blob], media.jpgFilename, { type: 'image/jpeg' });
-
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({
-          files: [file],
-          title: doc.title,
-          text: `${doc.title} — ${storeName}`,
-        });
-        return;
+      const outcome = await shareBinaryFile(
+        bytes,
+        media.jpgFilename,
+        'image/jpeg',
+        doc.title,
+        `${doc.title} — ${storeName}`
+      );
+      if (outcome === 'downloaded') {
+        onNotify(`${activeOption.label} JPG (${media.jpgFilename}) saved for sharing.`, 'info');
       }
-
-      await downloadJpgFile(`Direct share unavailable — ${activeOption.label} JPG downloaded for WhatsApp.`);
     } catch (err) {
       if ((err as Error)?.name !== 'AbortError') {
         await downloadJpgFile(`${activeOption.label} JPG downloaded for sharing.`);
@@ -1659,43 +1643,16 @@ export const ReceiptPrintModal: React.FC<ReceiptPrintModalProps> = ({
     try {
       const pdfData = await generate80mmPdfWithAssets(buildExportDoc(), printTheme);
       const bytes = new Uint8Array(pdfData.pdfBytes);
-      const blob = new Blob([bytes.buffer], { type: 'application/pdf' });
-      const file = new File([blob], pdfData.filename, { type: 'application/pdf' });
-
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], title: pdfData.filename });
-        return;
+      const outcome = await shareBinaryFile(
+        bytes,
+        pdfData.filename,
+        'application/pdf',
+        pdfData.filename,
+        `${doc.title} — ${storeName}`
+      );
+      if (outcome === 'downloaded') {
+        onNotify(`${activeOption.label} PDF (${pdfData.filename}) saved for sharing.`, 'info');
       }
-
-      const token = getAuthToken ? await getAuthToken() : null;
-      if (token && navigator.onLine) {
-        const res = await fetch('/api/pdf/save', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Requested-With': 'XMLHttpRequest',
-            'X-Pos-Session-Token': token,
-          },
-          credentials: 'same-origin',
-          body: JSON.stringify({
-            filename: pdfData.filenameBase,
-            pdfBase64: pdfData.pdfBase64,
-          }),
-        });
-        const data = (await res.json()) as { ok?: boolean; downloadUrl?: string };
-        if (res.ok && data.ok && data.downloadUrl) {
-          onNotify(`${activeOption.label} PDF saved on server & ready to download.`, 'success');
-          const a = document.createElement('a');
-          a.href = data.downloadUrl;
-          a.download = pdfData.filename;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          return;
-        }
-      }
-
-      await downloadPdfFile();
     } catch (err) {
       if ((err as Error)?.name !== 'AbortError') {
         await downloadPdfFile();

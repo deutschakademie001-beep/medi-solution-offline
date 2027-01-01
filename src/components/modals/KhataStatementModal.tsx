@@ -21,6 +21,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
+import { shareBinaryFile } from '../../utils/nativeFileExport';
 import type {
   CartItem,
   CurrencyCode,
@@ -159,27 +160,16 @@ export const KhataStatementModal: React.FC<KhataStatementModalProps> = ({
       const bytes = new Uint8Array(isJpg ? media.jpegBytes : media.pdfBytes);
       const mime = isJpg ? 'image/jpeg' : 'application/pdf';
       const filename = isJpg ? media.jpgFilename : media.filename;
-      const blob = new Blob([bytes.buffer], { type: mime });
-      const file = new File([blob], filename, { type: mime });
-
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({
-          files: [file],
-          title: printDoc.title,
-          text: `Khata Statement — ${account.displayName}`,
-        });
-        return;
+      const outcome = await shareBinaryFile(
+        bytes,
+        filename,
+        mime,
+        printDoc.title,
+        `Khata Statement — ${account.displayName}`
+      );
+      if (outcome === 'downloaded') {
+        onNotify?.(`Khata Statement ${format.toUpperCase()} (${filename}) saved!`, 'success');
       }
-
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 4000);
-      onNotify?.(`Khata Statement ${format.toUpperCase()} (${filename}) saved!`, 'success');
     } catch (err) {
       if ((err as Error)?.name !== 'AbortError') {
         onNotify?.(`Could not share Khata ${format.toUpperCase()}.`, 'error');
